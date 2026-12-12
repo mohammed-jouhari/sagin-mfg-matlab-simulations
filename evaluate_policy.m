@@ -1,14 +1,7 @@
 function R = evaluate_policy(U, P)
-%EVALUATE_POLICY Population-level performance of any feedback policy U.
-%   The policy is applied by every device, the density is propagated with
-%   the FPK equation and all costs are charged with the TRUE congestion
-%   latency (selfish price, without any Pigouvian transfer).
-%   Rates of a tier are clipped to the feasible range of the true system.
 Nq = P.Nq; Nt = P.Nt; K = P.K;
 for k = 1:K
-    Uk = U(:,:,k);
-    Uk = min(max(Uk, 0), repmat(P.umax(:,k), 1, Nq));
-    U(:,:,k) = Uk;
+    U(:,:,k) = min(max(U(:,:,k), 0), repmat(P.umax(:,k), 1, Nq));
 end
 [M, Ubar, drop] = fpk_forward(U, P);
 [~, lat, rho] = tier_prices(Ubar, P, 'MFG');
@@ -24,18 +17,18 @@ for n = 1:Nt
     Jt(n) = cq + ce + cd;
 end
 JT = P.wT*(M(:,end).'*P.q);
-R.J      = (Jq + Je + Jd + JT)/P.T;      % time-averaged cost per device
-R.Jq     = (Jq + JT)/P.T;                % backlog (delay) part incl. terminal
-R.Je     = Je/P.T;                       % energy part
-R.Jd     = Jd/P.T;                       % offloading latency part
-R.Jt     = Jt;                           % instantaneous cost rate
-R.meanQ  = mean(P.q.'*M(:,1:Nt));        % mean backlog (Mbit)
-R.delay  = R.meanQ/P.lambda;             % mean waiting time in the device buffer (Little's law)
-R.delayE2E = (R.meanQ + R.Jd)/P.lambda;  % waiting + transfer/processing latency per Mbit (s)
+R.J = (Jq + Je + Jd + JT)/P.T;
+R.Jq = (Jq + JT)/P.T;
+R.Je = Je/P.T;
+R.Jd = Jd/P.T;
+R.Jt = Jt;
+R.meanQ = mean(P.q.'*M(:,1:Nt));
+R.delay = R.meanQ/P.lambda;
+R.delayE2E = (R.meanQ + R.Jd)/P.lambda;
 R.energy = Je/P.T;
-R.dropRatio = mean(drop)/P.lambda;       % fraction of arriving work dropped
-R.Ubar   = Ubar;
-R.rho    = rho;
+R.dropRatio = mean(drop)/P.lambda;
+R.Ubar = Ubar;
+R.rho = rho;
 R.peakRho = max(max(rho(:,2:3)));
-R.M      = M;
+R.M = M;
 end

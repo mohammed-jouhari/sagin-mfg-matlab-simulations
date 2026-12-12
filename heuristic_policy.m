@@ -1,12 +1,8 @@
 function U = heuristic_policy(P, type)
-%HEURISTIC_POLICY Benchmark policies that do not solve any game.
-%   type = 'PROP' : backlog-driven total rate lambda + gamma*q, split among
-%                   the tiers in proportion to their current capacity
-%   type = 'LOC'  : all work processed locally at the rate lambda + gamma*q
 Nq = P.Nq; Nt = P.Nt; K = P.K;
 gamma = 0.25;
 U = zeros(Nt, Nq, K);
-utot = P.lambda + gamma*P.q.';                 % 1 x Nq
+utot = P.lambda + gamma*P.q.';
 for n = 1:Nt
     switch upper(type)
         case 'PROP'

@@ -1,25 +1,24 @@
 function P = sagin_update(P)
-%SAGIN_UPDATE Build the time-varying tier quantities from the base parameters.
-%   Must be called again after any change of lambda, eta, enable, umax0,
-%   cap0 or the grids.
-Nt = P.Nt;
-eta = P.eta(:).';                     % 1 x Nt
-P.umax = zeros(Nt, P.K);              % max rate per tier over time
-P.cap  = zeros(Nt, P.K);              % server capacity per tier over time
-P.eps  = zeros(Nt, P.K);              % energy price per tier over time
-P.tau  = zeros(Nt, P.K);              % propagation delay cost per tier
-for k = 1:P.K
-    P.umax(:,k) = P.umax0(k);
-    P.cap(:,k)  = P.cap0(k);
-    P.eps(:,k)  = P.eps0(k);
-    P.tau(:,k)  = P.tau0(k);
+P.Nt = round(P.T/P.dt);
+P.t = (0:P.Nt)*P.dt;
+L = leo_link(P.t(1:P.Nt), P.T/2, P);
+eta = L.eta(:);
+d = L.d(:);
+if P.linkMean
+    eta = mean(eta)*ones(size(eta));
+    d = mean(d)*ones(size(d));
 end
-% satellite tier depends on the elevation-driven link quality eta(t)
-P.umax(:,3) = P.umax0(3)*eta.';
-P.cap(:,3)  = P.cap0(3)*eta.';
-P.eps(:,3)  = P.eps0(3)./eta.';               % lower spectral efficiency -> more energy per bit
-P.tau(:,3)  = P.tau0(3)*(2 - eta.');          % longer slant range at low elevation
-% switch off disabled tiers
+P.elev = L.e(:);
+P.eta = eta;
+P.dslant = d;
+P.umax0(3) = L.r90;
+P.umax = repmat(P.umax0, P.Nt, 1);
+P.cap = repmat(P.cap0, P.Nt, 1);
+P.eps = repmat(P.eps0, P.Nt, 1);
+P.tau = repmat(P.tau0, P.Nt, 1);
+P.umax(:,3) = L.r90*eta;
+P.eps(:,3) = P.eps0(3)./eta;
+P.tau(:,3) = P.tau0(3)*d/P.h;
 for k = 1:P.K
     if ~P.enable(k)
         P.umax(:,k) = 0;
